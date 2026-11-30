@@ -84,7 +84,7 @@ Règle du nom accessible : **il commence par le texte visible**, puis précise (
 <a href={url} title="Signaler l'offre"><span className={fr.cx("fr-icon-flag-line")} aria-hidden="true" /><span className={fr.cx("fr-sr-only")}>Signaler l'offre</span></a>
 ```
 
-`DsfrLink` (`ui/components/dsfr/DsfrLink.tsx`) pose `target="_blank"` + `rel` sur les liens externes mais **n'ajoute pas** la mention « nouvelle fenêtre » : la fournir dans les enfants ou faire évoluer le composant pour l'ajouter quand `isExternal` (correction transverse : critères 6.1, 10.2, 13.2 sur 27 pages).
+`DsfrLink` (`ui/components/dsfr/DsfrLink.tsx`) pose `target="_blank"` + `rel` sur les liens externes mais **n'ajoute pas** la mention « nouvelle fenêtre » : la fournir dans les enfants ou faire évoluer le composant pour l'ajouter quand `isExternal` (correction transverse : critères 6.1, 10.2, 13.2 sur toutes les pages qui rendent un lien externe).
 
 Header DSFR : `homeLinkProps.title` doit reprendre tout le texte visible du bloc marque : « Accueil - La bonne alternance - République Française ». Footer DSFR : `brandTop`, `homeLinkProps.title` idem, `operatorLogo.alt` = nom de l'opérateur.
 
@@ -145,7 +145,7 @@ const id = useId(); const helperId = `${id}-helper`
   slotProps={{ htmlInput: { autoComplete: "tel", inputMode: "tel", "aria-describedby": helperId }, formHelperText: { id: helperId } }}
 />
 // Sans TextField : <FormLabel htmlFor={id}> + <Input id={id} /> + <FormHelperText id={helperId}> et aria-describedby sur l'input.
-// Jamais <FormLabel> sans htmlFor à côté d'un <Input> sans id (finding 11.1 de l'audit 2025 sur P21, P22, P27, corrigé depuis).
+// Jamais <FormLabel> sans htmlFor à côté d'un <Input> sans id (finding 11.1 de l'audit 2025 sur l'authentification, la création de compte et les comptes espace pro, corrigé depuis).
 ```
 
 ### Cases à cocher, radios, groupes (11.1, 11.5, 11.6)
@@ -209,7 +209,7 @@ const labelId = useId(); const statusId = useId()
 {/* 7.5 : zone live présente dès le premier rendu, mise à jour au changement des options */}
 <div id={statusId} role="status" className={fr.cx("fr-sr-only")}>{isOpen ? `${options.length} suggestions disponibles, utilisez les flèches pour naviguer` : ""}</div>
 ```
-Downshift (`useCombobox`) : passer `getLabelProps()` sur un vrai `<label>`, `getInputProps({ "aria-describedby": statusId })`, `getMenuProps()` sur le `<ul>`, `getItemProps()` sur chaque `<li>` (rôle `option`). Un `placeholder` seul n'est pas une étiquette (finding 11.1 de l'audit 2025 sur P22, P23, P24, corrigé depuis).
+Downshift (`useCombobox`) : passer `getLabelProps()` sur un vrai `<label>`, `getInputProps({ "aria-describedby": statusId })`, `getMenuProps()` sur le `<ul>`, `getItemProps()` sur chaque `<li>` (rôle `option`). Un `placeholder` seul n'est pas une étiquette (finding 11.1 de l'audit 2025 sur la création de compte, le formulaire d'offre et la création d'entreprise CFA, corrigé depuis).
 
 ### Dépôt de fichier (react-dropzone) (7.3, 11.10, 12.8, WCAG 2.5.7)
 
@@ -235,7 +235,7 @@ import { Tooltip } from "@codegouvfr/react-dsfr/Tooltip"
 </Tooltip>
 // ✅ MUI : l'enfant doit être focusable ; describeChild pour un complément d'info, sinon le title devient le nom
 <MuiTooltip title="…" describeChild><IconButton aria-label="Informations sur l'enseigne" size="small"><InfoIcon /></IconButton></MuiTooltip>
-// ❌ <span className="fr-icon-information-line" onMouseEnter=…> (P22, P27 : 5 findings sur un seul composant)
+// ❌ <span className="fr-icon-information-line" onMouseEnter=…> (InfoToolTip.tsx : 5 findings sur un seul composant, rendu par la création de compte, le formulaire d'offre et les comptes)
 ```
 
 ### Modale (7.3, 12.9, 12.8)
@@ -259,7 +259,7 @@ const modal = createModal({ id: "candidature", isOpenedByDefault: false })
   <Tab id={`tab-${i}`} aria-controls={`panel-${i}`} label="Exposition" />
 </Tabs>
 <div role="tabpanel" id={`panel-${i}`} aria-labelledby={`tab-${i}`} hidden={v !== i} tabIndex={0}>…</div>
-// Un menu latéral (fr-sidemenu) qui change le contenu sans naviguer est un système d'onglets : <button> + aria-current="true", et focus déplacé sur le panneau (P05, P06)
+// Un menu latéral (fr-sidemenu) qui change le contenu sans naviguer est un système d'onglets : <button> + aria-current="true", et focus déplacé sur le panneau (pages Notion, guides)
 ```
 
 ### Menu d'actions (7.1, 7.3)
@@ -286,7 +286,7 @@ Nommer l'action **avec son objet** (« Actions sur l'entreprise X ») : un `titl
 <th scope="col" aria-sort={sorted ? (desc ? "descending" : "ascending") : "none"}>
   <button type="button" onClick={toggleSort}>Entreprise<span className={fr.cx("fr-sr-only")}>, trier</span></button>
 </th>
-// ❌ role="hack", title="Toggle SortBy", icône de tri cliquable sans bouton (P26)
+// ❌ role="hack", title="Toggle SortBy", icône de tri cliquable sans bouton (tableaux espace pro)
 ```
 
 ## 9. Zones live et chargements (7.5, 13.1)

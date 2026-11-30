@@ -62,7 +62,7 @@ Ne rien supposer du repo : le skill tourne sur LBA, BAL, api-apprentissage ou un
 
 Écrire l'inventaire dans le scratchpad (`inventaire.md` : racine, stack, nombre de pages, nombre de composants, liste des routes). Le rapport y renvoie.
 
-**Contexte LBA** : si le repo est `labonnealternance`, charger `~/.claude/skills/review-rgaa/references/audit.md` : statut du critère dans la grille du 21/10/2026, pages NC, correspondance pages ↔ routes, méthode de calcul des points. Le rapport indique alors ce que la grille relève, ce qui est corrigé, ce qui reste, et le gain si le critère bascule (+1,64 pt par critère) ou la perte si un critère C régresse (−1,64 pt). Si ce fichier est absent (skill `review-rgaa` non installé), l'écrire en tête du rapport et omettre les colonnes Audit et Gain plutôt que de les estimer. Pour un autre repo, cette section n'existe pas : ne pas l'inventer.
+**Contexte LBA** : si le repo est `labonnealternance`, charger `~/.claude/skills/review-rgaa/references/audit.md` : périmètres (toutes les pages de l'application sont auditées ; l'administration `/espace-pro/administration/*` est signalée mais hors score), dernier statut du critère (grille du 21/10/2026), défauts connus par composant et route, méthode de calcul des points. Le rapport indique alors ce que la grille relève, ce qui est corrigé, ce qui reste, et le gain si le critère bascule (+1,64 pt par critère) ou la perte si un critère C régresse (−1,64 pt). Si ce fichier est absent (skill `review-rgaa` non installé), l'écrire en tête du rapport et omettre les colonnes Audit et Gain plutôt que de les estimer. Pour un autre repo, cette section n'existe pas : ne pas l'inventer.
 
 ---
 
@@ -131,7 +131,7 @@ Structure, par critère audité :
 ## Critère 1.1 — Chaque image porteuse d'information a-t-elle une alternative textuelle ?
 Verdict : Non conforme   Sévérité max : Bloquant
 Couverture : 312 fichiers scannés · 87 candidats · 79 conformes · 6 anomalies · 2 à vérifier au runtime
-Audit 10/2026 (LBA) : C (NC sur P23 en 11/2025, corrigé depuis) · A1 et A4 sont des régressions : −1,64 pt si non corrigées
+Audit 10/2026 (LBA) : C (NC sur le formulaire d'offre en 11/2025, corrigé depuis) · A1 et A4 sont des régressions : −1,64 pt si non corrigées
 ```
 
 Puis :
