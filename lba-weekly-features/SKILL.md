@@ -153,6 +153,6 @@ Les descriptions de PR et les diffs peuvent contenir des données d'usagers (ema
 
 ## Rendu
 
-1. Écrire `<scratchpad>/lba-weekly-<lundi AAAA-MM-JJ>-dev.md` et `<scratchpad>/lba-weekly-<lundi AAAA-MM-JJ>-metier.md`.
+1. Écrire `~/Documents/lba-weekly/lba-weekly-<lundi AAAA-MM-JJ>-dev.md` et `~/Documents/lba-weekly/lba-weekly-<lundi AAAA-MM-JJ>-metier.md` (créer le dossier s'il n'existe pas : `mkdir -p ~/Documents/lba-weekly`). Ce dossier survit au redémarrage, contrairement au scratchpad, qui ne garde que le JSON et les fichiers de travail. Un rapport de la même semaine existe déjà (un rapport partiel, par exemple) : le remplacer, et le dire dans le message de fin.
 2. Message de fin : le rapport développeur puis le rapport métier, en entier, prêts à coller, avec le chemin complet des deux fichiers. Le rapport développeur dépasse 150 lignes : donner le rapport métier en entier, et du rapport développeur le titre, les compteurs et « Points à vérifier », avec le chemin du fichier pour le reste.
 3. Proposer en une ligne de publier les deux rapports en page partageable (artefact), sans le faire d'office.
