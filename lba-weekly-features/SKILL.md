@@ -35,6 +35,7 @@ Contenu du JSON :
   - `nextRouteHandlers` : `route.ts` Next (`ui/app/**`) ajoutés, modifiés, supprimés ou renommés (`status`), avec leurs méthodes.
   - `uiPages` : `added`, `removed`, `modified`, `zone` de chaque page (`public`, `espace pro`, `administration`, `interne`). Une page est modifiée quand `page.tsx` ou un fichier qu'elle importe, directement ou transitivement, change : `direct` = fichiers de la page elle-même (son dossier et ses sous-dossiers sans autre `page.tsx` : `loading.tsx`, `_components/`, composants voisins), `indirect` = fichiers partagés. `transverse` : fichier qui touche plus de 15 pages (header, footer, utilitaires, mais aussi fichiers de données importés par le footer), rattaché à aucune page. `otherUiFiles` : styles, images, config sans page associée.
   - `jobs` : `crons`, `commands` (jobs lancés à la demande : `simpleJobDefinitions`, handlers de `jobs.ts` sans cron) et `cli` (commandes de `server/src/commands.ts`, ajout et retrait seulement), chacun en `added`, `removed`, `modified`. Un cron a `name` (libellé du processeur de jobs ; `dynamic: true` = clé calculée, à vérifier dans le code), `cron` (expression résolue, `null` si non résolue : lire `cronExpr` et la constante), `cronBefore` si l'expression change, `tag` (`main` / `slave`), `handler`. `definitionChanged` : le texte de l'entrée change (y compris une valeur remplacée par une constante de même valeur : sans `cronBefore`, la cron n'a pas changé). `implementationFiles` : fichiers modifiés du handler ; pour un handler sous `server/src/jobs/<module>/`, tout fichier de ce module qu'il importe, pour un handler ailleurs (services), son seul fichier. `alsoCron` (commandes) : crons qui exécutent le même handler. `declarationFilesTouched` : fichiers de déclaration (`jobs.ts`, `commands.ts`, importeurs…) modifiés par la PR, même sans entrée détectée : règles d'environnement (`restrictToSandbox`, tags de worker), crons générés.
+  - `messageTemplates` (si `server/static/templates` change) : modèles d'emails (`*.mjml.ejs`, nommés sans extension) et partials (`partials/head`, `header`, `footer`, inclus par `include(...)`). `total` (nombre de modèles), `added` / `removed` (`name`, `title` tiré du `head` ou de `<mj-title>`, `sentBy` = fichiers du serveur qui l'envoient), `partials` modifiés (`usedBy` / `total`, `allTemplates` si tous les modèles l'incluent, sinon `except` quand 3 au plus ne l'incluent pas), `allModified` (tous les modèles existants modifiés, directement ou par un partial), `notModified` (les modèles épargnés quand il y en a 3 au plus), `modifiedCount`, `modifiedDirect` (fichier du modèle modifié, avec `viaPartials` et `sentBy`), `modifiedViaPartialsOnly` (nombre) et `modifiedViaPartialsList` (noms, 5 au plus). Les modèles Brevo (`template_id` de `emails.service.ts`) vivent hors du repo : invisibles ici.
   - `configFilesTouched` : fichiers d'environnement modifiés (`.infra/env.*.yml`, compose, `server/src/config.ts`). Des crons naissent d'une variable d'environnement (cycle de journée des partenaires, `LBA_DAYTIME_REFRESH_PARTNERS` → `buildDaytimeRefreshCrons`) : le script ne les voit pas, lire le diff.
 - `directCommits` : commits de `main` sans PR associée (poussées directes).
 - `warnings` : à recopier dans « Points à vérifier ».
@@ -44,7 +45,10 @@ Contenu du JSON :
 **Features** = PR de type `feat`. Une PR d'un autre type va dans « Autres PR avec impact », au même format, si elle :
 - ajoute ou supprime une route (`apiRoutes`, `serverRawRoutes`, `nextRouteHandlers`), ou en change la sécurité ;
 - ajoute ou supprime une page ;
-- ajoute ou supprime un cron, une commande ou une commande CLI, change une expression cron, ou change les règles d'exécution des crons par environnement (`declarationFilesTouched`, `configFilesTouched` à lire).
+- ajoute ou supprime un cron, une commande ou une commande CLI, change une expression cron, ou change les règles d'exécution des crons par environnement (`declarationFilesTouched`, `configFilesTouched` à lire) ;
+- ajoute ou supprime un modèle de message.
+
+Une PR non-`feat` qui modifie seulement des modèles de messages existants reste dans « Autres PR mergées », avec les modèles en note ; ses changements visibles entrent dans le rapport métier.
 
 Une PR non-`feat` qui modifie seulement l'implémentation de jobs existants reste dans « Autres PR mergées », avec en note les jobs touchés quand le comportement change. Une route publique ajoutée par un `fix` doit se voir.
 
@@ -80,7 +84,16 @@ Markdown prêt à coller (Slack, Notion, GitHub), sans introduction ni conclusio
 
 ```
 # LBA — évolutions du <lundi JJ/MM> au <dimanche JJ/MM/AAAA>[ (partiel, arrêté au JJ/MM HH:MM)]
-<N> PR mergées dans main : <n> feat, <n> fix, <n> chore… · <n> route(s) API ajoutée(s), <n> supprimée(s) · <n> page(s) ajoutée(s), <n> modifiée(s) · <n> job(s) ajouté(s) / modifié(s) / supprimé(s)
+
+**PR** : <N> mergées dans main (<n> feat, <n> fix, <n> chore…)
+
+**Routes** : <n> ajoutée(s), <n> supprimée(s), <n> sécurité(s) modifiée(s)
+
+**Pages** : <n> ajoutée(s), <n> modifiée(s), <n> supprimée(s)
+
+**Jobs** : <n> ajouté(s), <n> modifié(s), <n> supprimé(s)
+
+**Modèles de messages** : <n> ajouté(s), <n> modifié(s) (ou « tous les modèles modifiés », « tous sauf <noms> »), <n> supprimé(s)
 
 ## Features
 
@@ -102,11 +115,21 @@ Markdown prêt à coller (Slack, Notion, GitHub), sans introduction ni conclusio
 | Job | Changement | Cron (heure de Paris) |
 |---|---|---|
 | Mise à jour des données calculées pour les pages SEO secteur | ajouté | `0 5 * * *` (tous les jours à 05:00) |
+
+**Modèles de messages**
+- ajouté : `mail-candidat-suggestions-naf` (suggestions d'offres d'autres secteurs au candidat)
+- modifié : tous les modèles (partials `header` et `footer` : nouveaux logos)
 ```
 
-- Compteurs de l'en-tête : routes de toutes origines (`apiRoutes`, `serverRawRoutes`, `nextRouteHandlers` ajoutés / supprimés) ; pages **uniques** sur la semaine (une page modifiée par trois PR compte une fois) ; jobs **après vérification** du §2 (pas le brut du script).
+- Synthèse de l'en-tête : une rubrique par paragraphe (ligne vide entre `**PR**`, `**Routes**`, `**Pages**`, `**Jobs**`, `**Modèles de messages**`), pour que chaque rubrique reste sur sa ligne dans Slack, Notion et GitHub. Une rubrique à zéro s'écrit « aucune » / « aucun » plutôt que d'être omise.
+- Compteurs de l'en-tête : routes de toutes origines (`apiRoutes`, `serverRawRoutes`, `nextRouteHandlers` ajoutés / supprimés) ; pages **uniques** sur la semaine (une page modifiée par trois PR compte une fois) ; jobs **après vérification** du §2 (pas le brut du script) ; modèles **uniques** sur la semaine, « tous les modèles modifiés » dès qu'une PR a `allModified`.
 - Routes de `serverRawRoutes` et `nextRouteHandlers` : dans le même tableau, préfixées de leur serveur (« sandbox : `GET /recherche` », « Next : `/llms.txt` ») ; les `/api/*` de `zRoutes` sans préfixe.
-- Une section vide s'écrit sur une ligne : « **Routes API** : aucune · **Jobs** : aucun ».
+- Une section vide s'écrit sur une ligne : « **Routes API** : aucune · **Jobs** : aucun · **Modèles de messages** : aucun ».
+- Modèles de messages, par PR :
+  - `allModified` : « modifié : tous les modèles », avec la cause (partial `footer` : …, ou changement commun) ; ne pas les lister.
+  - `notModified` non nul : « modifié : tous les modèles sauf `<noms>` ».
+  - Partial modifié inclus par tous les modèles (`allTemplates`) : « tous les modèles (partial `<nom>`) » ; inclus par presque tous (`except`) : « tous les modèles sauf `<noms>` (partial `<nom>`) ».
+  - Sinon, lister les modèles par nom avec leur rôle en quelques mots (déduit de `title`, `sentBy` ou du contenu), ajoutés et supprimés d'abord.
 - Pages modifiées : celles de `direct` d'abord ; celles touchées seulement par `indirect` sont regroupées (« + 12 pages de l'espace pro via `Table.tsx`, `OffresTabs.tsx` ») au-delà de 5.
 - Jobs : cron d'abord ; une commande dont `alsoCron` est non vide n'est pas répétée. Commande sans cron : « à la demande » ; commande CLI : « CLI » dans la colonne cron. Cron modifié : `avant → après`. Jobs nombreux au même changement : une ligne groupée (cf. §2).
 
@@ -134,8 +157,12 @@ Pour les référents métier et la DGEFP : pas de jargon (ni route, ni composant
 ## Sur tout le site
 <changements transverses visibles : en-tête, pied de page, fil d'Ariane, style des listes…>
 
+## Emails envoyés
+### <Nom lisible de l'email> (<destinataire : candidat, recruteur, CFA, OPCO…>)
+<1 à 3 lignes : nouvel email (quand il part, ce qu'il dit) ou ce qui change dans l'email>
+
 ## Hors du site
-<changements visibles ailleurs que sur une page : emails envoyés (contenu, logos), redirection d'un domaine, aperçus de partage sur les réseaux, fraîcheur des offres partenaires, API pour les partenaires>
+<autres changements visibles ailleurs que sur une page : redirection d'un domaine, aperçus de partage sur les réseaux, fraîcheur des offres partenaires, API pour les partenaires>
 ```
 
 - Seulement les pages ajoutées ou modifiées (`added`, `modified`) avec un **changement visible** pour l'utilisateur. Exclure : refactor, tests, montée de version, tracking Matomo (invisible), corrections purement techniques.
@@ -143,7 +170,8 @@ Pour les référents métier et la DGEFP : pas de jargon (ni route, ni composant
 - Pages `administration` : section `## Back-office (administrateurs)` à la fin. Pages `interne` (`/test-widget`) : exclues.
 - Nom lisible : `<title>` / `<h1>` de la page dans le code, sinon une description de son rôle. URL dynamique : la décrire (« fiche d'une offre », « candidatures d'une offre »).
 - Variantes d'une même page (espace entreprise et espace CFA, `/espace-pro/entreprise/...` et `/espace-pro/cfa/entreprise/:id/...`) : une seule entrée, les deux URL sous le titre.
-- « Hors du site » : seulement ce qu'un usager ou un partenaire remarque ; une section vide s'omet.
+- « Emails envoyés » : modèles ajoutés ou modifiés avec un changement visible pour le destinataire (contenu, mise en forme, logos) ; pas de nom de fichier, un nom lisible (« email de refus de candidature »). Tous les modèles modifiés : une seule entrée « Tous les emails » ; tous sauf quelques-uns : « Tous les emails, sauf <noms lisibles> ». Pas plus de détail que ce qu'un destinataire remarquerait.
+- « Hors du site » : seulement ce qu'un usager ou un partenaire remarque ; une section vide s'omet, comme « Emails envoyés ».
 - Les correctifs visibles (`fix`) entrent aussi (« le fil d'Ariane s'affiche à nouveau sur mobile »).
 - Aucun changement visible dans la semaine : l'écrire en une ligne.
 

@@ -609,6 +609,95 @@ function rawServerRoutes(parentSha, sha) {
   return added.length || removed.length || dynamic.length ? { added, removed, dynamic } : null
 }
 
+// ---------------------------------------------------------------- modèles de messages (emails)
+
+const TPL_DIR = "server/static/templates/"
+const tplName = (f) => f.slice(TPL_DIR.length).replace(/\.ejs$/, "").replace(/\.mjml$/, "")
+const isTemplateFile = (f) => f.startsWith(TPL_DIR) && f.endsWith(".ejs") && !f.startsWith(TPL_DIR + "partials/")
+const isPartialFile = (f) => f.startsWith(TPL_DIR + "partials/") && f.endsWith(".ejs")
+const templatesCache = new Map()
+// modèles et partials d'un commit, avec les partials inclus (transitivement) par chaque modèle
+function templatesAt(sha) {
+  if (templatesCache.has(sha)) return templatesCache.get(sha)
+  const files = listTree(sha, TPL_DIR).filter((f) => f.endsWith(".ejs"))
+  const contents = readFiles(sha, files)
+  const includes = new Map()
+  for (const f of files) {
+    const deps = new Set()
+    for (const m of (contents.get(f) ?? "").matchAll(/include\(\s*["'`]([^"'`]+)["'`]/g)) {
+      const target = path.posix.normalize(TPL_DIR + m[1] + (m[1].endsWith(".ejs") ? "" : ".ejs"))
+      if (files.includes(target)) deps.add(target)
+    }
+    includes.set(f, deps)
+  }
+  const closure = (f, seen = new Set()) => {
+    for (const d of includes.get(f) ?? []) if (!seen.has(d)) closure(d, seen.add(d))
+    return seen
+  }
+  const templates = files.filter(isTemplateFile)
+  const title = (f) => {
+    const src = contents.get(f) ?? ""
+    const m = src.match(/partials\/head["'`]\s*,\s*\{\s*title:\s*["'`]([^"'`]+)["'`]/) ?? src.match(/<mj-title>([^<]+)<\/mj-title>/) ?? src.match(/<title>([^<]+)<\/title>/)
+    return m ? m[1].trim() : null
+  }
+  const res = { templates, partials: files.filter(isPartialFile), uses: new Map(templates.map((t) => [t, closure(t)])), title }
+  templatesCache.set(sha, res)
+  return res
+}
+// fichiers du serveur qui envoient un modèle (référence à son nom)
+function templateCallers(sha, name) {
+  try {
+    return git("grep", "-l", "-F", name, sha, "--", "server/src", ":(exclude)*.test.ts", ":(exclude)**/__snapshots__/**")
+      .split("\n")
+      .filter(Boolean)
+      .map((l) => l.slice(sha.length + 1))
+      .slice(0, 5)
+  } catch {
+    return []
+  }
+}
+function diffTemplates(parentSha, sha, nameStatus) {
+  const changed = nameStatus.filter((f) => f.path.startsWith(TPL_DIR) || f.oldPath?.startsWith(TPL_DIR))
+  if (!changed.length) return null
+  const before = templatesAt(parentSha)
+  const after = templatesAt(sha)
+  const describe = (t, at, snap) => ({ name: tplName(t), title: snap.title(t), file: t, sentBy: templateCallers(at, tplName(t).split("/").pop()) })
+  const added = after.templates.filter((t) => !before.templates.includes(t)).map((t) => describe(t, sha, after))
+  const removed = before.templates.filter((t) => !after.templates.includes(t)).map((t) => describe(t, parentSha, before))
+  const changedPartials = changed.filter((f) => isPartialFile(f.path)).map((f) => f.path)
+  const partials = changedPartials.map((p) => {
+    const users = after.templates.filter((t) => after.uses.get(t).has(p))
+    const except = after.templates.filter((t) => !users.includes(t)).map(tplName)
+    return { name: tplName(p).replace(/^partials\//, ""), status: nameStatus.find((f) => f.path === p).status, usedBy: users.length, total: after.templates.length, allTemplates: except.length === 0, except: except.length <= 3 ? except : null }
+  })
+  const modified = []
+  for (const t of after.templates) {
+    if (!before.templates.includes(t)) continue
+    const direct = changed.some((f) => f.path === t && f.status !== "A")
+    const via = changedPartials.filter((p) => after.uses.get(t).has(p)).map((p) => tplName(p).replace(/^partials\//, ""))
+    if (direct || via.length) modified.push({ name: tplName(t), title: after.title(t), file: t, direct, viaPartials: via })
+  }
+  const directOnly = modified.filter((m) => m.direct)
+  const existing = after.templates.filter((t) => before.templates.includes(t))
+  const untouched = existing.filter((t) => !modified.some((m) => m.file === t)).map(tplName)
+  return {
+    total: after.templates.length,
+    added,
+    removed,
+    partials,
+    // tous les modèles existants modifiés (directement ou par un partial) : ne pas les lister un par un
+    allModified: modified.length > 0 && modified.length === after.templates.filter((t) => before.templates.includes(t)).length,
+    modifiedCount: modified.length,
+    // modèles existants non modifiés, quand il y en a 3 au plus : écrire « tous les modèles sauf … »
+    notModified: modified.length && untouched.length && untouched.length <= 3 ? untouched : null,
+    // modifiés directement (leur fichier change), avec les appelants pour situer l'email
+    modifiedDirect: directOnly.map((m) => ({ ...m, sentBy: directOnly.length <= 10 ? templateCallers(sha, m.name) : [] })),
+    // modifiés seulement par un partial : nombre, liste seulement s'il y en a peu
+    modifiedViaPartialsOnly: modified.filter((m) => !m.direct).length,
+    modifiedViaPartialsList: modified.filter((m) => !m.direct).length <= 5 ? modified.filter((m) => !m.direct).map((m) => m.name) : null,
+  }
+}
+
 // ---------------------------------------------------------------- analyse par PR
 
 const TYPE_RE = /^\s*(\w+)(?:\(([^)]*)\))?!?\s*:/
@@ -720,6 +809,10 @@ function analyse(pr) {
       otherUiFiles: otherUi,
     }
   }
+
+  // modèles de messages
+  const tpl = diffTemplates(parentSha, sha, nameStatus)
+  if (tpl) base.messageTemplates = tpl
 
   // crons et jobs
   if (nameStatus.some((f) => f.path.startsWith("server/src/") || f.oldPath?.startsWith("server/src/"))) {
